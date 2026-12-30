@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HGV Planner">
+<link rel="manifest" href="manifest.webmanifest">
+<title>HGV Planner 2027</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2732;--line:#344451;--muted:#a9b7c3;--green:#18764d;--orange:#c87928;--off:#303c46;--blue:#3179b9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7f9;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 12px calc(24px + env(safe-area-inset-bottom))}
+header{padding:18px 4px 12px;display:flex;justify-content:space-between;align-items:center}h1{font-size:21px;margin:0}h2{font-size:17px;margin:0 0 12px}.sub{font-size:12px;color:var(--muted);margin-top:4px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3}
+nav button,.btn{border:1px solid var(--line);border-radius:10px;background:#22313d;color:#fff;padding:11px 5px;font-weight:650;font-size:12px}
+nav button.active,.btn.primary{background:var(--blue);border-color:var(--blue)}
+section{display:none}section.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#253440;border-radius:10px;padding:10px}.stat b{display:block;font-size:19px;margin-top:5px}.muted{color:var(--muted);font-size:12px}
+.monthbar{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.monthbar button{width:42px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dow{text-align:center;color:var(--muted);font-size:10px;padding:4px 0}.day{min-height:52px;border:1px solid #46515a;border-radius:8px;background:var(--off);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 0}.day.on{background:var(--green);border-color:var(--green)}.day.ot{background:var(--orange);border-color:var(--orange)}.day.sel{outline:2px solid #fff;outline-offset:1px}.day small{font-size:9px;font-weight:800}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:800}.green{background:var(--green)}.orange{background:var(--orange)}.gray{background:var(--off)}
+button:disabled{opacity:.45}button:active{transform:scale(.98)}
+.modegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mode{padding:15px 8px;border:1px solid var(--line);border-radius:12px;background:#253440;color:white;font-weight:700}.mode.chosen{outline:2px solid #fff;background:#31536b}
+label{display:block;font-size:12px;color:var(--muted);margin:9px 0}input,select{width:100%;margin-top:5px;padding:11px;border-radius:9px;border:1px solid var(--line);background:#101b24;color:white;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}.warn{border-left:4px solid var(--orange);padding:10px;background:#382b1e;border-radius:8px;font-size:13px}.good{border-left:4px solid var(--green);padding:10px;background:#1c352b;border-radius:8px;font-size:13px}
+footer{color:var(--muted);font-size:11px;line-height:1.45;padding:15px 3px}
+</style>
+</head>
+<body>
+<header><div><h1>🚛 HGV Control Centre</h1><div class="sub">2027 rota · tachograph activity · earnings</div></div><span class="pill green">LOCAL APP</span></header>
+<nav>
+<button class="active" data-tab="home">Home</button><button data-tab="calendar">Calendar</button><button data-tab="tracker">Tracker</button><button data-tab="checks">Tacho</button>
+</nav>
+<section id="home" class="active">
+<div class="card"><h2>2027 overview</h2><div class="stats"><div class="stat"><span class="muted">Normal shifts</span><b id="normalN">—</b></div><div class="stat"><span class="muted">Overtime</span><b id="otN">—</b></div><div class="stat"><span class="muted">Days off</span><b id="offN">—</b></div></div></div>
+<div class="card"><h2>Selected day</h2><div id="homeSelected">Sunday 3 January 2027</div><p class="muted" id="homeShift"></p><button class="btn primary" onclick="showTab('calendar')">Open calendar</button></div>
+<div class="card"><h2>Scheduled earnings</h2><div class="stats"><div class="stat"><span class="muted">Normal gross</span><b id="normalGross">—</b></div><div class="stat"><span class="muted">OT gross</span><b id="otGross">—</b></div><div class="stat"><span class="muted">Annual gross</span><b id="annualGross">—</b></div></div><p class="muted">Based on £228 per normal shift and £200 per overtime shift. Edit rates under Settings.</p></div>
+<div class="card"><h2>Today’s recorded activity</h2><div id="homeActivity" class="muted">No activity recorded for today.</div></div>
+</section>
+<section id="calendar">
+<div class="card"><h2>2027 wall calendar</h2><div class="monthbar"><button class="btn" id="prev">‹</button><b id="monthTitle"></b><button class="btn" id="next">›</button></div>
+<div class="grid" id="calendarGrid"></div><p class="muted">Green = normal charging shift · Orange = selected overtime · Dark = OFF. Tap a date to inspect it.</p></div>
+<div class="card"><h2 id="dateTitle">Selected date</h2><div id="dateInfo"></div><div class="row" style="margin-top:12px"><button class="btn" id="goTracker">Open shift tracker</button><button class="btn" id="editDate">Edit day type</button></div></div>
+</section>
+<section id="tracker">
+<div class="card"><h2>Live activity tracker</h2><div class="muted">Start a shift, then change activity whenever your actual tachograph mode changes.</div><div class="stats" style="margin:12px 0"><div class="stat"><span class="muted">Current mode</span><b id="modeNow" style="font-size:14px">Not started</b></div><div class="stat"><span class="muted">Current segment</span><b id="clockNow">00:00</b></div><div class="stat"><span class="muted">Shift date</span><b id="trackDate" style="font-size:13px">—</b></div></div>
+<div class="modegrid"><button class="mode" data-mode="Driving">🚛 Driving</button><button class="mode" data-mode="Other work">🔧 Other work</button><button class="mode" data-mode="POA">⏳ POA</button><button class="mode" data-mode="Break / rest">☕ Break / rest</button></div>
+<div class="row" style="margin-top:10px"><button class="btn primary" id="finishShift">Finish shift</button><button class="btn" id="discardShift">Discard active shift</button></div>
+<p class="muted">The timer and segments are saved on this device. Keep the page open during a shift for the live display; elapsed time is reconstructed when you return.</p></div>
+<div class="card"><h2>Activity totals for selected date</h2><div id="dayTotals"></div></div>
+<div class="card"><h2>Recent shift records</h2><div id="shiftHistory" class="muted">No completed shifts yet.</div></div>
+</section>
+<section id="checks">
+<div class="card"><h2>Driving limits monitor</h2><p class="muted">Enter actual driving totals from all relevant driving, not just this app.</p>
+<label>Driving today (hours)<input type="number" min="0" step=".25" id="dToday" value="0"></label>
+<label>Driving this fixed week (hours)<input type="number" min="0" step=".25" id="dWeek" value="0"></label>
+<label>Driving previous fixed week (hours)<input type="number" min="0" step=".25" id="dPrevWeek" value="0"></label>
+<label>Driving over the two-week period (hours)<input type="number" min="0" step=".25" id="dFortnight" value="0"></label>
+<div id="limitResult" class="good">Enter your figures to check the basic driving limits.</div></div>
+<div class="card"><h2>Rest and working-time checklist</h2><div class="muted">Record and verify these separately; the app cannot establish compliance from shift colours alone.</div>
+<label>Last daily rest (hours)<input type="number" min="0" step=".25" id="dailyRest" placeholder="e.g. 11"></label>
+<label>Weekly rest taken (hours)<input type="number" min="0" step=".25" id="weeklyRest" placeholder="e.g. 45"></label>
+<label>Working time this week (hours)<input type="number" min="0" step=".25" id="workWeek" placeholder="Exclude genuine POA and breaks"></label>
+<div id="restResult" class="muted">Enter figures to see reminders.</div></div>
+<div class="card"><h2>Important recording rules</h2><ul class="muted" style="padding-left:18px;line-height:1.6"><li>Driving is recorded automatically by an approved tachograph; this app is a personal planning log only.</li><li>Other work includes shunting, inspections and active duties.</li><li>POA is foreseeable waiting with reasonable freedom; it is not a break or rest.</li><li>Break/rest must be genuine recuperation, free from work obligations.</li><li>Daily and weekly rest requirements apply independently of working-time calculations.</li></ul></div>
+</section>
+<div class="card"><h2>Settings & backup</h2><div class="row"><label>Normal shift pay (£)<input id="rateNormal" type="number" value="228"></label><label>Overtime pay (£)<input id="rateOT" type="number" value="200"></label></div><div class="row"><label>Shift start<input id="startTime" type="time" value="06:00"></label><label>Shift finish<input id="endTime" type="time" value="18:00"></label></div><div class="row"><button class="btn" id="export">Export backup</button><button class="btn" id="importBtn">Import backup</button></div><input type="file" id="importFile" accept="application/json" hidden><p class="muted">Your records are stored in this browser on this iPhone. Export a backup regularly. Clearing Safari website data can erase local records.</p></div>
+<footer>Planning aid only. Not a replacement for an approved tachograph, driver card records, employer systems or professional compliance advice. Confirm classifications and legal compliance with your transport manager.</footer>
+<script>
+const OT_DATES = [
+"2027-01-07","2027-01-08","2027-01-15","2027-01-18","2027-01-25","2027-01-26",
+"2027-02-02","2027-02-03","2027-02-10","2027-02-11","2027-02-18","2027-02-19","2027-02-27",
+"2027-03-04","2027-03-12","2027-03-15","2027-03-22","2027-03-23","2027-03-30","2027-03-31",
+"2027-04-07","2027-04-08","2027-04-16","2027-04-21","2027-04-29","2027-04-30",
+"2027-05-07","2027-05-10","2027-05-17","2027-05-18","2027-05-25","2027-05-26",
+"2027-06-03","2027-06-08","2027-06-11","2027-06-16","2027-06-24","2027-06-25",
+"2027-07-02","2027-07-05","2027-07-12","2027-07-13","2027-07-20","2027-07-21","2027-07-28","2027-07-29",
+"2027-08-05","2027-08-06","2027-08-11","2027-08-12","2027-08-19","2027-08-20","2027-08-27","2027-08-30",
+"2027-09-06","2027-09-07","2027-09-14","2027-09-15","2027-09-22","2027-09-23","2027-09-30",
+"2027-10-01","2027-10-08","2027-10-14","2027-10-15","2027-10-22","2027-10-25",
+"2027-11-01","2027-11-02","2027-11-09","2027-11-10","2027-11-17","2027-11-18","2027-11-26",
+"2027-12-01","2027-12-09","2027-12-10","2027-12-17","2027-12-27","2027-12-28"];
+const KEY=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const $=id=>document.getElementById(id);
+const state=JSON.parse(localStorage.getItem('hgvPlanner2027')||'{}');
+state.overrides ||= {}; state.records ||= []; state.active ||= null; state.rates ||= {normal:228,ot:200,start:'06:00',end:'18:00'};
+let month=0, selected='2027-01-03', timer;
+function save(){localStorage.setItem('hgvPlanner2027',JSON.stringify(state));}
+function baseType(k){if(OT_DATES.includes(k))return 'OT';let [y,m,d]=k.split('-').map(Number);let delta=(Date.UTC(y,m-1,d)-Date.UTC(2027,0,3))/86400000;return delta>=0&&((delta%8+8)%8)<4?'ON':'OFF'}
+function type(k){return state.overrides[k]||baseType(k)}
+function nice(k){return new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function counts(){let c={ON:0,OT:0,OFF:0};for(let i=0;i<365;i++){let d=new Date(2027,0,1+i);c[type(KEY(d))]++}return c}
+function showTab(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='calendar')renderCalendar();if(id==='tracker')renderTracker();}
+window.showTab=showTab;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function renderCalendar(){ $('monthTitle').textContent=new Date(2027,month,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});let first=new Date(2027,month,1), offset=(first.getDay()+6)%7, days=new Date(2027,month+1,0).getDate(),g=$('calendarGrid');g.innerHTML=['MON','TUE','WED','THU','FRI','SAT','SUN'].map(x=>`<div class="dow">${x}</div>`).join('');for(let i=0;i<offset;i++)g.insertAdjacentHTML('beforeend','<div></div>');for(let d=1;d<=days;d++){let k=KEY(new Date(2027,month,d)),t=type(k),b=document.createElement('button');b.className=`day ${t.toLowerCase()} ${k===selected?'sel':''}`;b.innerHTML=`<b>${d}</b><small>${t}</small>`;b.onclick=()=>{selected=k;renderCalendar();renderDate()};g.appendChild(b)}renderDate()}
+function renderDate(){let t=type(selected);$('dateTitle').textContent=nice(selected);$('dateInfo').innerHTML=`<span class="pill ${t==='ON'?'green':t==='OT'?'orange':'gray'}">${t==='ON'?'NORMAL ON':t==='OT'?'OVERTIME':'OFF'}</span><p class="muted">${t==='ON'?'Charging / shunting shift · '+state.rates.normal+' gross planned':t==='OT'?'Driving overtime · '+state.rates.ot+' gross planned':'Scheduled day off'}</p>`;$('homeSelected').textContent=nice(selected);$('homeShift').textContent=t==='ON'?'Normal charging shift · 06:00–18:00':t==='OT'?'Overtime driving shift · 12-hour planned shift':'Scheduled day off';}
+function refreshHome(){let c=counts();$('normalN').textContent=c.ON;$('otN').textContent=c.OT;$('offN').textContent=c.OFF;$('normalGross').textContent='£'+(c.ON*state.rates.normal).toLocaleString('en-GB');$('otGross').textContent='£'+(c.OT*state.rates.ot).toLocaleString('en-GB');$('annualGross').textContent='£'+(c.ON*state.rates.normal+c.OT*state.rates.ot).toLocaleString('en-GB');renderDate();let rec=state.records.find(r=>r.date===KEY(new Date()));$('homeActivity').textContent=rec?rec.segments.map(s=>s.mode+' '+duration(s.seconds)).join(' · '):'No completed shift record for today.'}
+$('prev').onclick=()=>{month=(month+11)%12;renderCalendar()};$('next').onclick=()=>{month=(month+1)%12;renderCalendar()};
+$('editDate').onclick=()=>{let t=type(selected),next=prompt('Set '+nice(selected)+' to ON, OT or OFF:',t);if(next&&['ON','OT','OFF'].includes(next.toUpperCase())){state.overrides[selected]=next.toUpperCase();save();renderCalendar();refreshHome()}};
+$('goTracker').onclick=()=>showTab('tracker');
+function duration(sec){sec=Math.floor(sec);return `${Math.floor(sec/3600)}h ${Math.floor(sec%3600/60)}m`}
+function activeSeconds(){if(!state.active)return 0;return Date.now()-state.active.started}
+function modeTotals(rec){let o={'Driving':0,'Other work':0,'POA':0,'Break / rest':0};rec.segments.forEach(s=>o[s.mode]=(o[s.mode]||0)+s.seconds);return o}
+function renderTracker(){let a=state.active;$('modeNow').textContent=a?a.mode:'Not started';$('trackDate').textContent=a?a.date:nice(selected);$('clockNow').textContent=a?duration(activeSeconds()/1000):'00:00';document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('chosen',a&&b.dataset.mode===a.mode));let r=state.records.find(x=>x.date===selected);let totals=r?modeTotals(r):{'Driving':0,'Other work':0,'POA':0,'Break / rest':0};$('dayTotals').innerHTML=Object.entries(totals).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid var(--line)"><span>${k}</span><b>${duration(v)}</b></div>`).join('');$('shiftHistory').innerHTML=state.records.slice(-8).reverse().map(r=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${nice(r.date)}</b><div class="muted">${r.segments.map(s=>s.mode+': '+duration(s.seconds)).join(' · ')}</div></div>`).join('')||'No completed shifts yet.'}
+function switchMode(m){if(!state.active){state.active={date:selected,started:Date.now(),mode:m,segments:[]}}else{let a=state.active,now=Date.now();a.segments.push({mode:a.mode,seconds:Math.max(0,(now-a.started)/1000)});a.started=now;a.mode=m}save();renderTracker()}
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
+$('finishShift').onclick=()=>{if(!state.active)return;let a=state.active;a.segments.push({mode:a.mode,seconds:Math.max(0,(Date.now()-a.started)/1000)});state.records.push({date:a.date,segments:a.segments,finished:new Date().toISOString()});state.active=null;save();renderTracker();refreshHome();alert('Shift record saved on this iPhone.')};
+$('discardShift').onclick=()=>{if(state.active&&confirm('Discard this active shift and its unsaved segments?')){state.active=null;save();renderTracker()}};
+function tick(){if(state.active){$('clockNow').textContent=duration(activeSeconds()/1000)}}
+function checkLimits(){let d=+$('dToday').value||0,w=+$('dWeek').value||0,p=+$('dPrevWeek').value||0,f=+$('dFortnight').value||0,msg=[];if(d>10)msg.push('Daily driving is above 10 hours.');else if(d>9)msg.push('Over 9 hours: confirm this is one of the two permitted 10-hour extensions in the fixed week.');if(w>56)msg.push('Weekly driving is above 56 hours.');if(f>90)msg.push('Two-week driving is above 90 hours.');if(msg.length){$('limitResult').className='warn';$('limitResult').textContent=msg.join(' ')}else{$('limitResult').className='good';$('limitResult').textContent='No basic driving-limit breach shown by these figures. This does not prove full compliance.'}}
+['dToday','dWeek','dPrevWeek','dFortnight'].forEach(id=>$(id).oninput=checkLimits);
+['dailyRest','weeklyRest','workWeek'].forEach(id=>$(id).oninput=()=>{let dr=$('dailyRest').value,wr=$('weeklyRest').value,ww=$('workWeek').value;$('restResult').textContent=`Entered: daily rest ${dr||'—'}h; weekly rest ${wr||'—'}h; working time ${ww||'—'}h. Check the applicable reference period, reduced-rest compensation and weekly-rest sequence.`});
+function settingsLoad(){ $('rateNormal').value=state.rates.normal;$('rateOT').value=state.rates.ot;$('startTime').value=state.rates.start;$('endTime').value=state.rates.end}
+function settingsSave(){state.rates={normal:+$('rateNormal').value||0,ot:+$('rateOT').value||0,start:$('startTime').value,end:$('endTime').value};save();refreshHome()}
+['rateNormal','rateOT','startTime','endTime'].forEach(id=>$(id).onchange=settingsSave);
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='HGV-Planner-Backup.json';a.click();URL.revokeObjectURL(url)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.records))throw Error();Object.assign(state,x);save();settingsLoad();refreshHome();renderCalendar();renderTracker();alert('Backup imported.')}catch(err){alert('That backup file could not be read.')}};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+settingsLoad();renderCalendar();refreshHome();renderTracker();checkLimits();setInterval(tick,1000);
+</script>
+</body></html>
